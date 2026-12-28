@@ -22,6 +22,7 @@ import static io.aiven.kafka.connect.opensearch.OpenSearchSinkConnectorConfig.KE
 import static io.aiven.kafka.connect.opensearch.OpenSearchSinkConnectorConfig.SCHEMA_IGNORE_CONFIG;
 import static java.util.Objects.isNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -183,8 +184,8 @@ public class OpenSearchSinkTaskIT extends AbstractIT {
     public void testDeleteWithNullKey() throws Exception {
         runTask(getDefaultTaskProperties(false, BehaviorOnNullValues.DELETE),
                 List.of(new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, null, createSchema(), null, 0)));
-        assertIndexAndMapping();
-        waitForRecords(TOPIC_NAME, 0);
+        // Tombstones do not drive index creation: there is nothing to delete from an index that doesn't exist.
+        assertIndexDoesNotExist();
     }
 
     @Test
@@ -199,7 +200,49 @@ public class OpenSearchSinkTaskIT extends AbstractIT {
     public void testIgnoreNullValue() throws Exception {
         runTask(getDefaultTaskProperties(false, BehaviorOnNullValues.IGNORE),
                 List.of(new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, "key", createSchema(), null, 0)));
+        assertIndexDoesNotExist();
+    }
+
+    // Tombstones produced by schema-aware converters (e.g. Avro) carry a null value schema, not just a null value.
+    // Each runTask starts a new task, so the tombstone below is the first record that task sees for an existing
+    // index.
+    @Test
+    public void testIgnoreNullSchemaTombstoneAsFirstRecordForExistingIndex() throws Exception {
+        final var props = getDefaultTaskProperties(false, BehaviorOnNullValues.IGNORE);
+        props.put(SCHEMA_IGNORE_CONFIG, "false");
+        final var schema = createSchema();
+        runTask(props, List.of(new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, "key1", schema,
+                createRecord(schema), 0)));
+        waitForRecords(TOPIC_NAME, 1);
+
+        runTask(props,
+                List.of(new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, "key1", null, null, 1),
+                        new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, "key2", schema,
+                                createRecord(schema), 2)));
+        waitForRecords(TOPIC_NAME, 2);
+    }
+
+    @Test
+    public void testDeleteNullSchemaTombstoneAsFirstRecordForExistingIndex() throws Exception {
+        final var props = getDefaultTaskProperties(false, BehaviorOnNullValues.DELETE);
+        props.put(SCHEMA_IGNORE_CONFIG, "false");
+        final var schema = createSchema();
+        runTask(props, List.of(new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, "key1", schema,
+                createRecord(schema), 0)));
+        waitForRecords(TOPIC_NAME, 1);
+
+        runTask(props, List.of(new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, "key1", null, null, 1)));
         waitForRecords(TOPIC_NAME, 0);
+    }
+
+    @Test
+    public void testFailOnNullSchemaTombstoneReportsNullValue() {
+        final var props = getDefaultTaskProperties(false, BehaviorOnNullValues.FAIL);
+        props.put(SCHEMA_IGNORE_CONFIG, "false");
+        final var e = assertThrows(ConnectException.class, () -> runTask(props,
+                List.of(new SinkRecord(TOPIC_NAME, PARTITION_1, Schema.STRING_SCHEMA, "key", null, null, 0))));
+        assertTrue(e.getMessage().contains(BEHAVIOR_ON_NULL_VALUES_CONFIG),
+                "Expected the behavior.on.null.values error, got: " + e.getMessage());
     }
 
     @Test
@@ -311,6 +354,10 @@ public class OpenSearchSinkTaskIT extends AbstractIT {
             opensearchSinkTask.stop();
             reset(mockContext);
         }
+    }
+
+    void assertIndexDoesNotExist() throws IOException {
+        assertFalse(openSearchClient.indices().exists(ExistsRequest.builder().index(TOPIC_NAME).build()).value());
     }
 
     void assertIndexAndMapping() throws IOException {

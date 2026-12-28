@@ -102,18 +102,24 @@ public class OpenSearchTaskHandler {
         LOGGER.trace("Putting {} to OpenSearch", records);
         for (final var record : records) {
             try {
+                // Null-valued records (tombstones) are ignored, turned into deletes or rejected by
+                // BulkOperationBuilder according to behavior.on.null.values. They usually carry no
+                // value schema, so they must not drive index or mapping creation.
+                final boolean hasValue = record.value() != null;
                 final String indexName;
                 if (config.existingResourceEnabled()) {
                     indexName = topicToExistingResourceMappings.get(record.topic());
                     if (indexName == null) {
                         throw new ConnectException("Topic `" + record.topic() + "` is not mapped to resource");
                     }
-                    if (!indexMappingCache.contains(indexName)) {
+                    if (hasValue && !indexMappingCache.contains(indexName)) {
                         indexMapping(record).ifPresent(im -> createMappingFor(indexName, im));
                     }
                 } else {
                     indexName = config.topicToIndexNameConverter().apply(record.topic());
-                    ensureIndexOrDataStreamExists(indexName, record);
+                    if (hasValue) {
+                        ensureIndexOrDataStreamExists(indexName, record);
+                    }
                 }
                 final var op = bulkOperationBuilder.buildFor(indexName, record);
                 if (op != null) {
