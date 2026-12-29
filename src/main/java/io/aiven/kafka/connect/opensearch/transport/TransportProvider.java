@@ -41,15 +41,15 @@ import org.opensearch.client.transport.httpclient5.ApacheHttpClient5TransportBui
 import io.aiven.kafka.connect.opensearch.OpenSearchSinkConnectorConfig;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.hc.client5.http.ssl.HttpsSupport;
+import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
 import org.apache.hc.client5.http.ssl.TrustAllStrategy;
 import org.apache.hc.core5.ssl.SSLContextBuilder;
-import org.apache.http.conn.ssl.NoopHostnameVerifier;
-import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
-import software.amazon.awssdk.http.apache.internal.conn.SdkTlsSocketFactory;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
+import software.amazon.awssdk.http.apache5.internal.conn.SdkTlsSocketFactory;
 import software.amazon.awssdk.regions.Region;
 
 public final class TransportProvider {
@@ -75,14 +75,14 @@ public final class TransportProvider {
         final var region = config.getString(AWS_REGION_CONFIG);
         final var serviceSigningName = config.getString(AWS_SERVICE_SIGNING_NAME_CONFIG);
         return new AwsSdk2Transport(
-                ApacheHttpClient.builder()
+                Apache5HttpClient.builder()
                         .connectionTimeout(Duration.of(config.connectionTimeoutMs(), ChronoUnit.MILLIS))
                         .socketTimeout(Duration.of(config.readTimeoutMs(), ChronoUnit.MILLIS))
                         .maxConnections(config.maxConnTotal())
-                        .socketFactory(new SdkTlsSocketFactory(sslContext,
+                        .tlsSocketStrategy(new SdkTlsSocketFactory(sslContext,
                                 config.trustAllCertificates()
                                         ? NoopHostnameVerifier.INSTANCE
-                                        : SSLConnectionSocketFactory.getDefaultHostnameVerifier()))
+                                        : HttpsSupport.getDefaultHostnameVerifier()))
                         .build(),
                 config.connectionUrls().getFirst(), serviceSigningName, Region.of(region),
                 AwsSdk2TransportOptions.builder().setCredentials(credentials).setMapper(createJsonpMapper()).build());
