@@ -146,10 +146,10 @@ public class OpenSearchSinkConnectorConfig extends AbstractConfig {
     private static final String CONNECTION_TIMEOUT_MS_CONFIG_DOC = "How long to wait "
             + "in milliseconds when establishing a connection to the OpenSearch server. "
             + "The task fails if the client fails to connect to the server in this "
-            + "interval, and will need to be restarted. Only applicable when using the Apache HttpClient.";
+            + "interval, and will need to be restarted.";
     private static final String READ_TIMEOUT_MS_CONFIG_DOC = "How long to wait in "
             + "milliseconds for the OpenSearch server to send a response. The task fails "
-            + "if any read operation times out, and will need to be restarted to resume " + "further operations.";
+            + "if any read operation times out, and will need to be restarted to resume " + "further operations. *Only applicable when using the Apache HttpClient.*    ";
 
     public static final String BEHAVIOR_ON_NULL_VALUES_CONFIG = "behavior.on.null.values";
     private static final String BEHAVIOR_ON_NULL_VALUES_DOC = "How to handle records with a "

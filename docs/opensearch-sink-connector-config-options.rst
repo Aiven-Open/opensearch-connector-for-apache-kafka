@@ -63,14 +63,14 @@ Connector
   * Importance: low
 
 ``connection.timeout.ms``
-  How long to wait in milliseconds when establishing a connection to the OpenSearch server. The task fails if the client fails to connect to the server in this interval, and will need to be restarted. Only applicable when using the Apache HttpClient.
+  How long to wait in milliseconds when establishing a connection to the OpenSearch server. The task fails if the client fails to connect to the server in this interval, and will need to be restarted.
 
   * Type: int
   * Default: 1000 (1 second)
   * Importance: low
 
 ``read.timeout.ms``
-  How long to wait in milliseconds for the OpenSearch server to send a response. The task fails if any read operation times out, and will need to be restarted to resume further operations.
+  How long to wait in milliseconds for the OpenSearch server to send a response. The task fails if any read operation times out, and will need to be restarted to resume further operations. *Only applicable when using the Apache HttpClient.*    
 
   * Type: int
   * Default: 3000 (3 seconds)
