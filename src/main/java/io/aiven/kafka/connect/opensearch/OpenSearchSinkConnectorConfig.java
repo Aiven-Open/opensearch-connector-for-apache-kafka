@@ -146,7 +146,7 @@ public class OpenSearchSinkConnectorConfig extends AbstractConfig {
     private static final String CONNECTION_TIMEOUT_MS_CONFIG_DOC = "How long to wait "
             + "in milliseconds when establishing a connection to the OpenSearch server. "
             + "The task fails if the client fails to connect to the server in this "
-            + "interval, and will need to be restarted.";
+            + "interval, and will need to be restarted. Only applicable when using the Apache HttpClient.";
     private static final String READ_TIMEOUT_MS_CONFIG_DOC = "How long to wait in "
             + "milliseconds for the OpenSearch server to send a response. The task fails "
             + "if any read operation times out, and will need to be restarted to resume " + "further operations.";
@@ -208,7 +208,7 @@ public class OpenSearchSinkConnectorConfig extends AbstractConfig {
     public static final String DATA_STREAM_TIMESTAMP_FIELD_DOC = "The Kafka record field to use as "
             + "the timestamp for the @timestamp field in documents sent to a data stream. The default is @timestamp.";
 
-    private final static String SSL_SETTINGS_GROUP_NAME = "TLS Configuration for HTTPS";
+    private final static String SSL_SETTINGS_GROUP_NAME = "TLS Configuration for HTTPS (Only applicable when using the Apache HttpClient)";
 
     public final static String SSL_CONFIG_PREFIX = "connection.";
 

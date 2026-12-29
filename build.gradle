@@ -198,7 +198,7 @@ dependencies {
 
     implementation "software.amazon.awssdk:http-auth-aws:$awsVersion"
     implementation "software.amazon.awssdk:sts:$awsVersion"
-    implementation "software.amazon.awssdk:apache-client:$awsVersion"
+    implementation "software.amazon.awssdk:aws-crt-client:$awsVersion"
 
     testImplementation platform("org.junit:junit-bom:${junitVersion}")
     testImplementation "org.junit.jupiter:junit-jupiter:${junitVersion}"
