@@ -47,5 +47,5 @@ jobs:
           distribution: 'temurin'
           cache: gradle
       - name: Build with Gradle
-        run: ./gradlew build -x integrationTest
+        run: ./gradlew build -x integrationTest -x integrationTestBulkIngester
         

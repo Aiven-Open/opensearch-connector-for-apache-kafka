@@ -74,6 +74,10 @@ public class OpenSearchSinkConnectorConfig extends AbstractConfig {
     public static final String CONNECTION_URL_CONFIG = "connection.url";
     private static final String CONNECTION_URL_DOC = "List of OpenSearch HTTP connection URLs e.g. ``http://eshost1:9200,"
             + "http://eshost2:9200`` or AWS OpenSearch endpoint";
+
+    public static final String USE_BULK_INGESTER_CONFIG = "use.bulk.ingester";
+    private static final String USE_BULK_INGESTER_DOC = "Whether to use the bulk ingester for indexing records or the deprecated bulk processor, default is false. Note: The bulk ingester is in preview mode.";
+
     public static final String BATCH_SIZE_CONFIG = "batch.size";
     private static final String BATCH_SIZE_DOC = "The number of records to process as a batch when writing to OpenSearch.";
     public static final String MAX_IN_FLIGHT_REQUESTS_CONFIG = "max.in.flight.requests";
@@ -272,12 +276,14 @@ public class OpenSearchSinkConnectorConfig extends AbstractConfig {
         configDef
                 .define(CONNECTION_URL_CONFIG, Type.LIST, ConfigDef.NO_DEFAULT_VALUE, Importance.HIGH,
                         CONNECTION_URL_DOC, CONNECTOR_GROUP_NAME, ++order, Width.LONG, "Connection URLs")
-                .define(BATCH_SIZE_CONFIG, Type.INT, 2000, Importance.MEDIUM, BATCH_SIZE_DOC, CONNECTOR_GROUP_NAME,
-                        ++order, Width.SHORT, "Batch Size")
-                .define(MAX_IN_FLIGHT_REQUESTS_CONFIG, Type.INT, 5, Importance.MEDIUM, MAX_IN_FLIGHT_REQUESTS_DOC,
-                        CONNECTOR_GROUP_NAME, ++order, Width.SHORT, "Max In-flight Requests")
-                .define(MAX_BUFFERED_RECORDS_CONFIG, Type.INT, 20000, Importance.LOW, MAX_BUFFERED_RECORDS_DOC,
-                        CONNECTOR_GROUP_NAME, ++order, Width.SHORT, "Max Buffered Records")
+                .define(BATCH_SIZE_CONFIG, Type.INT, 2_000, ConfigDef.Range.between(1, 10_000), Importance.MEDIUM,
+                        BATCH_SIZE_DOC, CONNECTOR_GROUP_NAME, ++order, Width.SHORT, "Batch Size")
+                .define(MAX_IN_FLIGHT_REQUESTS_CONFIG, Type.INT, 5, ConfigDef.Range.between(1, 64), Importance.MEDIUM,
+                        MAX_IN_FLIGHT_REQUESTS_DOC, CONNECTOR_GROUP_NAME, ++order, Width.SHORT,
+                        "Max In-flight Requests")
+                .define(MAX_BUFFERED_RECORDS_CONFIG, Type.INT, 20_000, ConfigDef.Range.between(1, 100_000),
+                        Importance.LOW, MAX_BUFFERED_RECORDS_DOC, CONNECTOR_GROUP_NAME, ++order, Width.SHORT,
+                        "Max Buffered Records")
                 .define(LINGER_MS_CONFIG, Type.LONG, 1L, Importance.LOW, LINGER_MS_DOC, CONNECTOR_GROUP_NAME, ++order,
                         Width.SHORT, "Linger (ms)")
                 .define(FLUSH_TIMEOUT_MS_CONFIG, Type.LONG, 10000L, Importance.LOW, FLUSH_TIMEOUT_MS_DOC,
@@ -289,7 +295,9 @@ public class OpenSearchSinkConnectorConfig extends AbstractConfig {
                 .define(CONNECTION_TIMEOUT_MS_CONFIG, Type.INT, 1000, Importance.LOW, CONNECTION_TIMEOUT_MS_CONFIG_DOC,
                         CONNECTOR_GROUP_NAME, ++order, Width.SHORT, "Connection Timeout")
                 .define(READ_TIMEOUT_MS_CONFIG, Type.INT, 3000, Importance.LOW, READ_TIMEOUT_MS_CONFIG_DOC,
-                        CONNECTOR_GROUP_NAME, ++order, Width.SHORT, "Read Timeout");
+                        CONNECTOR_GROUP_NAME, ++order, Width.SHORT, "Read Timeout")
+                .define(USE_BULK_INGESTER_CONFIG, Type.BOOLEAN, false, Importance.MEDIUM, USE_BULK_INGESTER_DOC,
+                        CONNECTOR_GROUP_NAME, ++order, Width.SHORT, "Use Bulk Ingester");
     }
 
     private static void addSslConfig(final ConfigDef configDef) {
@@ -793,6 +801,10 @@ public class OpenSearchSinkConnectorConfig extends AbstractConfig {
 
     public int maxConnTotal() {
         return maxConnPerRoute() * httpHosts().length;
+    }
+
+    public boolean useBulkIngester() {
+        return getBoolean(USE_BULK_INGESTER_CONFIG);
     }
 
     public static void main(final String[] args) {

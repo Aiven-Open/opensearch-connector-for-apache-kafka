@@ -229,23 +229,32 @@ test {
     }
 }
 
+
+def configureIntegrationTest = { Test task, boolean useBulkIngester ->
+    task.group = 'verification'
+    task.testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    task.classpath = sourceSets.integrationTest.runtimeClasspath
+
+    task.dependsOn test, distTar
+
+    task.useJUnitPlatform()
+    task.outputs.upToDateWhen { false }
+
+    task.systemProperty("integration-test.distribution.file.path", distTar.archiveFile.get().asFile.path)
+    task.systemProperty("opensearch.testcontainers.image-version",
+            project.findProperty("opensearch.testcontainers.image-version") ?: "2.19.9")
+    task.systemProperty("use.bulk.ingester", useBulkIngester.toString())
+}
+
 tasks.register('integrationTest', Test) {
-    description = 'Runs the integration tests.'
-    group = 'verification'
-    testClassesDirs = sourceSets.integrationTest.output.classesDirs
-    classpath = sourceSets.integrationTest.runtimeClasspath
+    description = 'Runs the integration tests (BulkProcessor).'
+    configureIntegrationTest(it, false)
+}
 
-    dependsOn test, distTar
-
-    useJUnitPlatform()
-
-    // Run always.
-    outputs.upToDateWhen { false }
-
-    // Pass the distribution file path to the tests.
-    systemProperty("integration-test.distribution.file.path", distTar.archiveFile.get().asFile.path)
-    systemProperty("opensearch.testcontainers.image-version",
-            project.findProperty("opensearch.testcontainers.image-version") ? project.getProperty("opensearch.testcontainers.image-version") : "2.19.4")
+tasks.register('integrationTestBulkIngester', Test) {
+    description = 'Runs the integration tests (BulkIngester).'
+    configureIntegrationTest(it, true)
+    mustRunAfter tasks.named('integrationTest')
 }
 
 tasks.register('connectorConfigDoc', JavaExec) {
@@ -258,5 +267,5 @@ tasks.register('connectorConfigDoc', JavaExec) {
 }
 
 tasks.named(JavaBasePlugin.CHECK_TASK_NAME) {
-  dependsOn tasks.named('integrationTest')
+    dependsOn tasks.named('integrationTest'), tasks.named('integrationTestBulkIngester')
 }

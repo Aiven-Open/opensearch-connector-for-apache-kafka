@@ -16,6 +16,7 @@ Connector
 
   * Type: int
   * Default: 2000
+  * Valid Values: [1,...,10000]
   * Importance: medium
 
 ``max.in.flight.requests``
@@ -23,6 +24,7 @@ Connector
 
   * Type: int
   * Default: 5
+  * Valid Values: [1,...,64]
   * Importance: medium
 
 ``max.buffered.records``
@@ -30,6 +32,7 @@ Connector
 
   * Type: int
   * Default: 20000
+  * Valid Values: [1,...,100000]
   * Importance: low
 
 ``linger.ms``
@@ -75,6 +78,13 @@ Connector
   * Type: int
   * Default: 3000 (3 seconds)
   * Importance: low
+
+``use.bulk.ingester``
+  Whether to use the bulk ingester for indexing records or the deprecated bulk processor, default is false. Note: The bulk ingester is in preview mode.
+
+  * Type: boolean
+  * Default: false
+  * Importance: medium
 
 TLS Configuration for HTTPS (Only applicable when using the Apache HttpClient)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

@@ -68,6 +68,8 @@ public class OpenSearchTaskHandler {
 
     private final BulkProcessor bulkProcessor;
 
+    private final OpenSearchBulkIngester bulkIngester;
+
     private final Map<String, String> topicToExistingResourceMappings;
 
     private final static class BoundedHashMap extends LinkedHashMap<String, Boolean> {
@@ -92,8 +94,14 @@ public class OpenSearchTaskHandler {
         this.config = config;
         this.transport = TransportProvider.createTransport(config);
         this.client = new OpenSearchClient(transport);
-        this.bulkProcessor = new BulkProcessor(Time.SYSTEM, client, config, errantRecordReporter);
-        this.bulkProcessor.start();
+        if (config.useBulkIngester()) {
+            this.bulkIngester = new OpenSearchBulkIngester(client, config, errantRecordReporter);
+            this.bulkProcessor = null;
+        } else {
+            this.bulkIngester = null;
+            this.bulkProcessor = new BulkProcessor(Time.SYSTEM, client, config, errantRecordReporter);
+            this.bulkProcessor.start();
+        }
         this.bulkOperationBuilder = new BulkOperationBuilder(config);
         this.topicToExistingResourceMappings = config.topicToExistingResourceMappings();
     }
@@ -123,7 +131,11 @@ public class OpenSearchTaskHandler {
                 }
                 final var op = bulkOperationBuilder.buildFor(indexName, record);
                 if (op != null) {
-                    bulkProcessor.add(op, record, config.flushTimeoutMs());
+                    if (bulkProcessor != null) {
+                        bulkProcessor.add(op, record, config.flushTimeoutMs());
+                    } else if (bulkIngester != null) {
+                        bulkIngester.add(op, record);
+                    }
                 }
             } catch (final DataException e) {
                 if (config.dropInvalidMessage()) {
@@ -256,17 +268,29 @@ public class OpenSearchTaskHandler {
     }
 
     public void flush() {
-        bulkProcessor.flush(config.flushTimeoutMs());
+        if (bulkProcessor != null) {
+            bulkProcessor.flush(config.flushTimeoutMs());
+        } else if (bulkIngester != null) {
+            bulkIngester.flush();
+        }
     }
 
     public void close() throws IOException {
-        try {
-            bulkProcessor.flush(config.flushTimeoutMs());
-        } catch (final Exception e) {
-            LOGGER.warn("Failed to flush during stop", e);
+        if (bulkProcessor != null) {
+            try {
+                bulkProcessor.flush(config.flushTimeoutMs());
+            } catch (final Exception e) {
+                LOGGER.warn("Failed to flush during stop", e);
+            }
+            bulkProcessor.stop();
+            bulkProcessor.awaitStop(config.flushTimeoutMs());
+        } else if (bulkIngester != null) {
+            try {
+                bulkIngester.close();
+            } catch (final Exception e) {
+                LOGGER.warn("Failed to close bulk ingester", e);
+            }
         }
-        bulkProcessor.stop();
-        bulkProcessor.awaitStop(config.flushTimeoutMs());
         if (transport != null) {
             transport.close();
         }
