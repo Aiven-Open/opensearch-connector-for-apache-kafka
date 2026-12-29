@@ -63,7 +63,7 @@ Connector
   * Importance: low
 
 ``connection.timeout.ms``
-  How long to wait in milliseconds when establishing a connection to the OpenSearch server. The task fails if the client fails to connect to the server in this interval, and will need to be restarted.
+  How long to wait in milliseconds when establishing a connection to the OpenSearch server. The task fails if the client fails to connect to the server in this interval, and will need to be restarted. Only applicable when using the Apache HttpClient.
 
   * Type: int
   * Default: 1000 (1 second)
@@ -76,8 +76,8 @@ Connector
   * Default: 3000 (3 seconds)
   * Importance: low
 
-TLS Configuration for HTTPS
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TLS Configuration for HTTPS (Only applicable when using the Apache HttpClient)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ``connection.ssl.key.password``
   The password of the private key in the key store file or the PEM key specified in 'ssl.keystore.key'.
@@ -417,7 +417,7 @@ Topic to Existing Resource Mappings
 
   * Type: string
   * Default: none
-  * Valid Values: [index, data_stream, index_alias, data_stream_alias, none]
+  * Valid Values: [index, data_stream, index_alias, none]
   * Importance: low
 
 ``topic.to.existing.resource.mapping``

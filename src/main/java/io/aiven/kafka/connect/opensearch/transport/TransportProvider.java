@@ -43,13 +43,10 @@ import io.aiven.kafka.connect.opensearch.OpenSearchSinkConnectorConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.hc.client5.http.ssl.TrustAllStrategy;
 import org.apache.hc.core5.ssl.SSLContextBuilder;
-import org.apache.http.conn.ssl.NoopHostnameVerifier;
-import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
-import software.amazon.awssdk.http.apache.internal.conn.SdkTlsSocketFactory;
+import software.amazon.awssdk.http.crt.AwsCrtHttpClient;
 import software.amazon.awssdk.regions.Region;
 
 public final class TransportProvider {
@@ -75,14 +72,9 @@ public final class TransportProvider {
         final var region = config.getString(AWS_REGION_CONFIG);
         final var serviceSigningName = config.getString(AWS_SERVICE_SIGNING_NAME_CONFIG);
         return new AwsSdk2Transport(
-                ApacheHttpClient.builder()
+                AwsCrtHttpClient.builder()
                         .connectionTimeout(Duration.of(config.connectionTimeoutMs(), ChronoUnit.MILLIS))
-                        .socketTimeout(Duration.of(config.readTimeoutMs(), ChronoUnit.MILLIS))
-                        .maxConnections(config.maxConnTotal())
-                        .socketFactory(new SdkTlsSocketFactory(sslContext,
-                                config.trustAllCertificates()
-                                        ? NoopHostnameVerifier.INSTANCE
-                                        : SSLConnectionSocketFactory.getDefaultHostnameVerifier()))
+                        .maxConcurrency(config.maxConnTotal())
                         .build(),
                 config.connectionUrls().getFirst(), serviceSigningName, Region.of(region),
                 AwsSdk2TransportOptions.builder().setCredentials(credentials).setMapper(createJsonpMapper()).build());
