@@ -150,7 +150,7 @@ ext {
     apacheCommonsLangVersion = "3.22.0"
     slf4jVersion = "2.0.17"
 
-    openSearchJavaClientVersion = "3.10.0"
+    openSearchJavaClientVersion = "3.11.1"
 
     mockitoVersion = "5.25.0"
 
