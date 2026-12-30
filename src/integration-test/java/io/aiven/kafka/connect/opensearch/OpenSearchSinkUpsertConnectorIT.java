@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.opensearch.client.opensearch._types.SortOrder;
 import org.opensearch.client.opensearch.core.SearchRequest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -58,7 +59,10 @@ public class OpenSearchSinkUpsertConnectorIT extends AbstractKafkaConnectIT {
         waitForRecords(TOPIC_NAME, 3);
 
         final var messages = new ArrayList<Pair<String, Map<?, ?>>>(3);
-        var searchResults = openSearchClient.search(SearchRequest.of(b -> b.index(TOPIC_NAME)), Map.class).hits();
+        var searchResults = openSearchClient.search(
+                SearchRequest
+                        .of(b -> b.index(TOPIC_NAME).sort(s -> s.field(f -> f.field("doc_num").order(SortOrder.Asc)))),
+                Map.class).hits();
         for (final var hit : searchResults.hits()) {
             final var id = String.valueOf(hit.source().get("doc_num"));
             messages.add(Pair.of(id, hit.source()));

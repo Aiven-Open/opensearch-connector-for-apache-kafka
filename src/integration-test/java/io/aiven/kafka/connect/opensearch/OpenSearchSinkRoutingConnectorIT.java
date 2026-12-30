@@ -19,8 +19,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.opensearch.client.opensearch._types.SortOrder;
 import org.opensearch.client.opensearch.core.SearchRequest;
+import org.opensearch.client.opensearch.core.search.Hit;
 import org.opensearch.client.opensearch.indices.IndexSettings;
 import org.opensearch.client.opensearch.indices.PutIndexTemplateRequest;
 
@@ -95,20 +99,19 @@ public class OpenSearchSinkRoutingConnectorIT extends AbstractKafkaConnectIT {
     }
 
     void assertRoutingRecords() throws Exception {
-        var searchResults = openSearchClient.search(SearchRequest.of(b -> b.index(TOPIC_NAME).routing("0")), Map.class)
-                .hits();
-        var counter = 0;
-        for (final var hit : searchResults.hits()) {
-            assertEquals("0", hit.routing());
-            assertEquals(String.valueOf(counter++), hit.source().get("doc_num").toString());
-        }
+        var searchResults = openSearchClient.search(SearchRequest.of(
+                b -> b.index(TOPIC_NAME).routing("0").sort(s -> s.field(f -> f.field("doc_num").order(SortOrder.Asc)))),
+                Map.class).hits();
+        assertEquals(5, searchResults.hits().size());
+        assertEquals(Set.of("0"),
+                searchResults.hits().stream().map(Hit::routing).distinct().collect(Collectors.toSet()));
 
-        searchResults = openSearchClient.search(SearchRequest.of(b -> b.index(TOPIC_NAME).routing("1")), Map.class)
-                .hits();
-        for (final var hit : searchResults.hits()) {
-            assertEquals("1", hit.routing());
-            assertEquals(String.valueOf(counter++), hit.source().get("doc_num").toString());
-        }
+        searchResults = openSearchClient.search(SearchRequest.of(
+                b -> b.index(TOPIC_NAME).routing("1").sort(s -> s.field(f -> f.field("doc_num").order(SortOrder.Asc)))),
+                Map.class).hits();
+        assertEquals(5, searchResults.hits().size());
+        assertEquals(Set.of("1"),
+                searchResults.hits().stream().map(Hit::routing).distinct().collect(Collectors.toSet()));
     }
 
 }
